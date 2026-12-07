@@ -24,13 +24,14 @@ const (
 )
 
 // Scopes are the scopes the app asks for. The app reads items, comments and
-// projects, proposes the changes made on a forge, sets its own custom
-// fields and copies comments.
+// projects, proposes the changes made on GitHub, sets its own custom fields,
+// copies comments and names their authors.
 var Scopes = []string{
 	"comments:read",
 	"comments:write",
 	"items:read",
 	"items:write",
+	"members:read",
 	"projects:read",
 }
 

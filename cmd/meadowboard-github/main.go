@@ -1,22 +1,29 @@
-// Command meadowboard-github runs the Meadowboard GitHub app.
-//
-// Configuration comes from the environment:
-//
-//	MEADOWBOARD_GITHUB_BASE_URL  the https URL Meadowboard reaches the app at (required)
-//	MEADOWBOARD_GITHUB_ADDR      the address to listen on (default :8080)
+// Command meadowboard-github runs the Meadowboard GitHub app: it serves the
+// app manifest and, once the app is installed and configured, keeps items
+// and GitHub issues in sync. See README.md for the configuration.
 package main
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 
+	"github.com/meadowboard/sdk-go/extsync"
+	"github.com/meadowboard/sdk-go/meadowboard"
+	"github.com/meadowboard/sdk-go/oauth"
+
+	"github.com/meadowboard/app-github/internal/config"
+	"github.com/meadowboard/app-github/internal/github"
 	"github.com/meadowboard/app-github/internal/manifest"
+	"github.com/meadowboard/app-github/internal/messages"
+	"github.com/meadowboard/app-github/internal/store"
 )
 
 // version is set at build time with -ldflags "-X main.version=…".
@@ -31,31 +38,48 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
-	m, err := manifest.New(os.Getenv("MEADOWBOARD_GITHUB_BASE_URL"), version)
+	cfg, err := config.Load(os.Getenv)
 	if err != nil {
 		return err
 	}
-	h, err := newHandler(m)
+	m, err := manifest.New(cfg.BaseURL, version)
 	if err != nil {
 		return err
 	}
-	addr := os.Getenv("MEADOWBOARD_GITHUB_ADDR")
-	if addr == "" {
-		addr = ":8080"
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var post map[string]http.Handler
+	errc := make(chan error, 2)
+	if cfg.Sync == nil {
+		log.Info("not syncing: set MEADOWBOARD_CLIENT_ID and the rest of the sync settings after installing the app")
+	} else {
+		syncer, handlers, closeStore, err := setUp(ctx, cfg, log)
+		if err != nil {
+			return err
+		}
+		defer closeStore()
+		post = handlers
+		go func() {
+			if err := syncer.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				errc <- fmt.Errorf("sync: %w", err)
+			}
+		}()
+	}
+
+	h, err := newHandler(m, post)
+	if err != nil {
+		return err
 	}
 	srv := &http.Server{
-		Addr:              addr,
+		Addr:              cfg.Addr,
 		Handler:           h,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
-	log.Info("listening", "addr", addr, "version", version)
+	log.Info("listening", "addr", cfg.Addr, "version", version, "syncing", cfg.Sync != nil)
 
 	select {
 	case err := <-errc:
@@ -68,4 +92,86 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	return nil
+}
+
+func setUp(ctx context.Context, cfg *config.Config, log *slog.Logger) (*extsync.Syncer, map[string]http.Handler, func(), error) {
+	s := cfg.Sync
+	st, err := store.Open(ctx, s.DatabaseURL)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	api := s.MeadowboardURL + "/v1"
+	cc, err := oauth.ClientCredentials(api, s.ClientID, s.ClientSecret)
+	if err != nil {
+		st.Close()
+		return nil, nil, nil, err
+	}
+	client, err := meadowboard.New(api,
+		meadowboard.WithTokenSource(oauth.TokenSource(cc.TokenSource(context.WithoutCancel(ctx)))),
+		meadowboard.WithUserAgent("meadowboard-github/"+version+" "+meadowboard.DefaultUserAgent),
+	)
+	if err != nil {
+		st.Close()
+		return nil, nil, nil, err
+	}
+	msgs, err := messages.New(cfg.Locale)
+	if err != nil {
+		st.Close()
+		return nil, nil, nil, err
+	}
+	gh := &github.Client{BaseURL: s.GitHubAPIURL, Token: s.GitHubToken, UserAgent: "meadowboard-github/" + version}
+
+	var routes []extsync.Route
+	for _, r := range s.Routes {
+		routes = append(routes, extsync.Route{
+			ProjectID:    r.ProjectID,
+			Container:    r.Repository,
+			ImportIssues: r.ImportIssues,
+			CreateIssues: r.CreateIssues,
+		})
+	}
+	syncer := &extsync.Syncer{
+		Client:        client,
+		Tracker:       gh,
+		Store:         st,
+		Messages:      msgs,
+		Routes:        routes,
+		App:           manifest.ID,
+		IssueField:    manifest.FieldIssue,
+		IssueURLField: manifest.FieldIssueURL,
+		Logger:        log,
+	}
+
+	// The app's own GitHub login, to recognise its comments in webhooks.
+	var login atomic.Value
+	login.Store("")
+	go func() {
+		for {
+			l, err := gh.Login(ctx)
+			if err == nil {
+				login.Store(l)
+				return
+			}
+			log.Warn("github: couldn't read the token's login, retrying", "error", err)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Minute):
+			}
+		}
+	}()
+	wh := &github.Webhook{
+		Secret: s.WebhookSecret,
+		Target: syncer,
+		Self:   func() string { return login.Load().(string) },
+		Logger: log,
+	}
+	wh.Start(ctx)
+
+	var repos []string
+	for _, r := range s.Routes {
+		repos = append(repos, r.Repository)
+	}
+	go (&github.Poller{Client: gh, Target: syncer, Repositories: repos, Logger: log}).Run(ctx)
+	return syncer, map[string]http.Handler{"/hooks/github": wh}, st.Close, nil
 }
