@@ -50,6 +50,23 @@ jobs:
       - name: End-to-end tests against a Meadowboard server
         run: ./scripts/e2e.sh -v
 
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the container image
+        run: docker build --build-arg VERSION=0.0.0-ci -t meadowboard-github:ci .
+      - name: The image serves the manifest
+        run: |
+          docker run -d --name app -p 127.0.0.1:8080:8080 \
+            -e MEADOWBOARD_GITHUB_BASE_URL=https://github-app.example meadowboard-github:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/manifest.json | grep -q '"version": "0.0.0-ci"'; then exit 0; fi
+            sleep 1
+          done
+          docker logs app
+          exit 1
+
   lint:
     runs-on: ubuntu-latest
     steps:
