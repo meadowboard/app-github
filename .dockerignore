@@ -1,0 +1,9 @@
+# Only what the build needs goes into the build context.
+.git
+.github
+.claude
+.e2e
+e2e
+scripts
+**/*_test.go
+*.md
