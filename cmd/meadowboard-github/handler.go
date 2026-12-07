@@ -8,8 +8,9 @@ import (
 )
 
 // newHandler serves what Meadowboard fetches from the app: the manifest at
-// /manifest.json and the message catalogues at /locales/<locale>.json.
-func newHandler(m *manifest.Manifest) (http.Handler, error) {
+// /manifest.json and the message catalogues at /locales/<locale>.json, plus
+// the POST endpoints in post (GitHub's webhook) once the app syncs.
+func newHandler(m *manifest.Manifest, post map[string]http.Handler) (http.Handler, error) {
 	body, err := m.JSON()
 	if err != nil {
 		return nil, err
@@ -21,6 +22,9 @@ func newHandler(m *manifest.Manifest) (http.Handler, error) {
 		_, _ = w.Write(body)
 	})
 	mux.Handle("GET /locales/", http.StripPrefix("/locales/", http.FileServerFS(locales.FS)))
+	for path, h := range post {
+		mux.Handle("POST "+path, h)
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})

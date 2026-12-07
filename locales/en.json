@@ -2,5 +2,9 @@
   "app.name": "GitHub",
   "app.description": "Keeps items in sync with GitHub issues in both directions, and links pull requests, branches and commits to the items they name. Changes made on GitHub come back as proposals for review.",
   "fields.issue": "GitHub issue",
-  "fields.issue_url": "GitHub issue link"
+  "fields.issue_url": "GitHub issue link",
+  "comment.to_github": "**{author}** commented in Meadowboard:\n\n{body}",
+  "comment.to_github_unknown": "Comment from Meadowboard:\n\n{body}",
+  "comment.from_github": "**@{author}** [commented on GitHub]({url}):\n\n{body}",
+  "proposal.rationale": "Changed on GitHub in [{issue}]({url})."
 }

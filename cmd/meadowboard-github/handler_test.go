@@ -14,7 +14,7 @@ func TestHandler_ServesTheManifestAndCatalogues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := newHandler(m)
+	h, err := newHandler(m, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
