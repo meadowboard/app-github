@@ -16,6 +16,7 @@ Each route connects a Meadowboard project with a GitHub repository:
 - **GitHub to Meadowboard.** Edits to a linked issue's title, description and open or closed state come back as proposals, so a person reviews them before they apply. With `import_issues`, every new open issue becomes a proposed new item. Comments on linked issues are copied to the item.
 - **Both sides changed the same thing?** The newer change wins. A rejected proposal keeps Meadowboard's version, and the app writes it back to the issue.
 - Each linked item shows its issue in the app's own custom fields. The app keeps its own state (which item is linked to which issue) in its own PostgreSQL database, and never echoes its own changes back.
+- **Pull requests, branches and commits** that name an item by its reference, such as `MDW-12` in a branch name, a commit message or a pull request title, show up in the app's panel on the item. When a pull request that says it closes an item ("Fixes MDW-12", "closes", "resolves") is merged, the app proposes moving the item to done, with the pull request as evidence.
 - GitHub reports changes by webhook. If deliveries are missed, for example while the app is down, the app catches up by asking GitHub for recently updated issues every 10 minutes.
 
 Confidential items are never synced: the app doesn't ask for `confidential:read`, so it can't see them.
@@ -25,8 +26,8 @@ Confidential items are never synced: the app doesn't ask for `confidential:read`
 The app needs PostgreSQL 16 or newer, a GitHub token and a public `https` address.
 
 1. Start it with only `MEADOWBOARD_GITHUB_BASE_URL` set. It serves its manifest at `<base URL>/manifest.json`.
-2. In Meadowboard, an owner or admin installs the app from that URL. Meadowboard shows the app's OAuth client id and secret once.
-3. Create a GitHub token that can read and write issues of the repositories, and a webhook on each repository (or the organisation) that sends **Issues** and **Issue comments** to `<base URL>/hooks/github` as `application/json`, with a secret.
+2. In Meadowboard, an owner or admin installs the app from that URL. Meadowboard shows the app's OAuth client id and secret and its signing secret once.
+3. Create a GitHub token that can read and write issues of the repositories, and a webhook on each repository (or the organisation) that sends **Issues**, **Issue comments**, **Pull requests**, **Pushes** and **Branch or tag creation** to `<base URL>/hooks/github` as `application/json`, with a secret.
 4. Restart the app with all the settings below.
 
 | Variable | |
@@ -36,6 +37,7 @@ The app needs PostgreSQL 16 or newer, a GitHub token and a public `https` addres
 | `MEADOWBOARD_GITHUB_LOCALE` | The language of the text the app writes on items and issues. Default `en`. |
 | `MEADOWBOARD_URL` | The workspace's URL, such as `https://acme.meadowboard.com`. |
 | `MEADOWBOARD_CLIENT_ID`, `MEADOWBOARD_CLIENT_SECRET` | The app's OAuth client, from the install. Setting the id turns syncing on. |
+| `MEADOWBOARD_SIGNING_SECRET` | The app's signing secret (`whsec_…`), from the install. Meadowboard signs its requests for the item panel with it. |
 | `DATABASE_URL` | The app's PostgreSQL database, such as `postgres://app@db/meadowboard_github`. |
 | `GITHUB_TOKEN` | A GitHub token that can read and write the repositories' issues. |
 | `GITHUB_WEBHOOK_SECRET` | The secret of the GitHub webhook. |

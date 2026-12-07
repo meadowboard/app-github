@@ -6,5 +6,16 @@
   "comment.to_github": "**{author}** commented in Meadowboard:\n\n{body}",
   "comment.to_github_unknown": "Comment from Meadowboard:\n\n{body}",
   "comment.from_github": "**@{author}** [commented on GitHub]({url}):\n\n{body}",
-  "proposal.rationale": "Changed on GitHub in [{issue}]({url})."
+  "proposal.rationale": "Changed on GitHub in [{issue}]({url}).",
+  "panel.title": "GitHub",
+  "panel.issue": "Issue {issue}",
+  "panel.pull_requests": "Pull requests",
+  "panel.pull_request_open": "#{number} {title} (open)",
+  "panel.pull_request_merged": "#{number} {title} (merged)",
+  "panel.pull_request_closed": "#{number} {title} (closed)",
+  "panel.branches": "Branches",
+  "panel.commits": "Commits",
+  "panel.commit": "{sha} {title}",
+  "panel.empty": "Nothing on GitHub names this item yet. Put the item's reference, such as MDW-12, in a branch name, a commit message or a pull request title.",
+  "proposal.merged_rationale": "Pull request [{title}]({url}) was merged and says it closes this item."
 }

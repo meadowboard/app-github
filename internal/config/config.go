@@ -35,7 +35,10 @@ type Sync struct {
 	GitHubToken    string
 	GitHubAPIURL   string
 	WebhookSecret  string
-	Routes         []Route
+	// SigningSecret is the app's signing secret ("whsec_…"), from the
+	// install, which signs Meadowboard's requests for the side panel.
+	SigningSecret string
+	Routes        []Route
 }
 
 // Route connects a project with a repository.
@@ -71,15 +74,17 @@ func Load(getenv func(string) string) (*Config, error) {
 		GitHubToken:    getenv("GITHUB_TOKEN"),
 		GitHubAPIURL:   getenv("GITHUB_API_URL"),
 		WebhookSecret:  getenv("GITHUB_WEBHOOK_SECRET"),
+		SigningSecret:  getenv("MEADOWBOARD_SIGNING_SECRET"),
 	}
 	var missing []string
 	for name, v := range map[string]string{
-		"MEADOWBOARD_URL":           s.MeadowboardURL,
-		"MEADOWBOARD_CLIENT_SECRET": s.ClientSecret,
-		"DATABASE_URL":              s.DatabaseURL,
-		"GITHUB_TOKEN":              s.GitHubToken,
-		"GITHUB_WEBHOOK_SECRET":     s.WebhookSecret,
-		"MEADOWBOARD_GITHUB_ROUTES": getenv("MEADOWBOARD_GITHUB_ROUTES"),
+		"MEADOWBOARD_URL":            s.MeadowboardURL,
+		"MEADOWBOARD_CLIENT_SECRET":  s.ClientSecret,
+		"MEADOWBOARD_SIGNING_SECRET": s.SigningSecret,
+		"DATABASE_URL":               s.DatabaseURL,
+		"GITHUB_TOKEN":               s.GitHubToken,
+		"GITHUB_WEBHOOK_SECRET":      s.WebhookSecret,
+		"MEADOWBOARD_GITHUB_ROUTES":  getenv("MEADOWBOARD_GITHUB_ROUTES"),
 	} {
 		if v == "" {
 			missing = append(missing, name)

@@ -29,6 +29,9 @@ func TestNew_MatchesTheAppManifestSchema(t *testing.T) {
 	if got.Id != ID || got.BaseUrl != "https://github-app.example.com" || got.Version != "1.2.3" {
 		t.Errorf("got id %q, base_url %q, version %q", got.Id, got.BaseUrl, got.Version)
 	}
+	if got.Ui == nil || got.Ui.ItemSidePanel == nil {
+		t.Errorf("no item side panel: %s", b)
+	}
 	if len(got.Locales) == 0 || got.Locales[0] != "en" {
 		t.Errorf("locales = %v, want en first", got.Locales)
 	}

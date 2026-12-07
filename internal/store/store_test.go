@@ -19,6 +19,8 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/meadowboard/sdk-go/extsync"
+
+	"github.com/meadowboard/app-github/internal/devlinks"
 )
 
 // The tests run against the newest supported PostgreSQL. Set
@@ -189,7 +191,34 @@ func TestOpen_MigratesOnce(t *testing.T) {
 		t.Fatalf("second migration: %v", err)
 	}
 	var n int
-	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM schema_migrations").Scan(&n); err != nil || n != 1 {
+	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM schema_migrations").Scan(&n); err != nil || n != 2 {
 		t.Errorf("schema_migrations rows = %d, %v", n, err)
+	}
+}
+
+func TestStore_DevLinks(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	t1 := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+	pr := devlinks.Link{ItemID: item1, Kind: devlinks.PullRequest, Repository: "octo/hello", Ref: "5", URL: "https://github.com/octo/hello/pull/5", Title: "Fix", State: "open", UpdatedAt: t1}
+	commit := devlinks.Link{ItemID: item1, Kind: devlinks.Commit, Repository: "octo/hello", Ref: "abc", URL: "https://github.com/c/abc", Title: "Fix", UpdatedAt: t1.Add(time.Minute)}
+	for _, l := range []devlinks.Link{pr, commit} {
+		if err := s.PutDevLink(ctx, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pr.State, pr.UpdatedAt = "merged", t1.Add(2*time.Minute)
+	if err := s.PutDevLink(ctx, pr); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.DevLinks(ctx, item1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []devlinks.Link{pr, commit}; !reflect.DeepEqual(got, want) {
+		t.Errorf("links = %+v, want %+v", got, want)
+	}
+	if other, _ := s.DevLinks(ctx, item2); len(other) != 0 {
+		t.Errorf("another item has %+v", other)
 	}
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/meadowboard/sdk-go/extsync"
 
+	"github.com/meadowboard/app-github/internal/devlinks"
 	"github.com/meadowboard/app-github/locales"
 )
 
@@ -18,7 +19,10 @@ type Messages struct {
 	fallback map[string]string
 }
 
-var _ extsync.Messages = (*Messages)(nil)
+var (
+	_ extsync.Messages  = (*Messages)(nil)
+	_ devlinks.Messages = (*Messages)(nil)
+)
 
 // New loads the catalogue of locale, falling back to en for missing keys and
 // unknown locales. Every message must parse.
@@ -103,4 +107,9 @@ func (m *Messages) CommentFromTracker(c extsync.Comment) string {
 // Rationale implements extsync.Messages.
 func (m *Messages) Rationale(is *extsync.Issue) string {
 	return m.Format("proposal.rationale", map[string]string{"issue": is.Key, "url": is.URL})
+}
+
+// MergedRationale implements devlinks.Messages.
+func (m *Messages) MergedRationale(pr devlinks.Link) string {
+	return m.Format("proposal.merged_rationale", map[string]string{"title": pr.Title, "url": pr.URL})
 }

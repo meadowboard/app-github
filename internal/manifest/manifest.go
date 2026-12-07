@@ -48,7 +48,23 @@ type Manifest struct {
 	Locales         []string      `json:"locales"`
 	Scopes          []string      `json:"scopes"`
 	CustomFields    []CustomField `json:"custom_fields"`
+	UI              UI            `json:"ui"`
 }
+
+// UI holds the app's UI slots.
+type UI struct {
+	ItemSidePanel Slot `json:"item_side_panel"`
+}
+
+// Slot is a declarative UI slot: Meadowboard posts to Endpoint, relative to
+// the base URL, and renders the tree the app answers with.
+type Slot struct {
+	Mode     string `json:"mode"`
+	Endpoint string `json:"endpoint"`
+}
+
+// ItemPanelPath is the endpoint of the item side panel.
+const ItemPanelPath = "/ui/item-panel"
 
 // Publisher says who publishes the app.
 type Publisher struct {
@@ -93,6 +109,7 @@ func New(baseURL, version string) (*Manifest, error) {
 			{Key: FieldIssue, Type: "string", LabelKey: "fields.issue"},
 			{Key: FieldIssueURL, Type: "url", LabelKey: "fields.issue_url"},
 		},
+		UI: UI{ItemSidePanel: Slot{Mode: "declarative", Endpoint: ItemPanelPath}},
 	}, nil
 }
 

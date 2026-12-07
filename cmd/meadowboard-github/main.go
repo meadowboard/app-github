@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -19,10 +20,14 @@ import (
 	"github.com/meadowboard/sdk-go/meadowboard"
 	"github.com/meadowboard/sdk-go/oauth"
 
+	"github.com/meadowboard/sdk-go/webhooks"
+
 	"github.com/meadowboard/app-github/internal/config"
+	"github.com/meadowboard/app-github/internal/devlinks"
 	"github.com/meadowboard/app-github/internal/github"
 	"github.com/meadowboard/app-github/internal/manifest"
 	"github.com/meadowboard/app-github/internal/messages"
+	"github.com/meadowboard/app-github/internal/panel"
 	"github.com/meadowboard/app-github/internal/store"
 )
 
@@ -160,18 +165,50 @@ func setUp(ctx context.Context, cfg *config.Config, log *slog.Logger) (*extsync.
 			}
 		}
 	}()
+	linker := &devlinks.Linker{Client: client, Store: st, Messages: msgs, Logger: log}
 	wh := &github.Webhook{
 		Secret: s.WebhookSecret,
 		Target: syncer,
+		Links:  linker,
 		Self:   func() string { return login.Load().(string) },
 		Logger: log,
 	}
 	wh.Start(ctx)
+
+	verifier, err := webhooks.NewVerifier(s.SigningSecret)
+	if err != nil {
+		st.Close()
+		return nil, nil, nil, fmt.Errorf("MEADOWBOARD_SIGNING_SECRET: %w", err)
+	}
+	panelHandler := &panel.Handler{Verifier: verifier, Links: st, Messages: catalogues(cfg.Locale), Logger: log}
 
 	var repos []string
 	for _, r := range s.Routes {
 		repos = append(repos, r.Repository)
 	}
 	go (&github.Poller{Client: gh, Target: syncer, Repositories: repos, Logger: log}).Run(ctx)
-	return syncer, map[string]http.Handler{"/hooks/github": wh}, st.Close, nil
+	return syncer, map[string]http.Handler{
+		"/hooks/github":        wh,
+		manifest.ItemPanelPath: panelHandler,
+	}, st.Close, nil
+}
+
+// catalogues returns the messages of a locale, loading each once, and those
+// of fallback for a locale without a catalogue.
+func catalogues(fallback string) func(locale string) *messages.Messages {
+	var mu sync.Mutex
+	cache := map[string]*messages.Messages{}
+	return func(locale string) *messages.Messages {
+		mu.Lock()
+		defer mu.Unlock()
+		if m, ok := cache[locale]; ok {
+			return m
+		}
+		m, err := messages.New(locale)
+		if err != nil {
+			m, _ = messages.New(fallback)
+		}
+		cache[locale] = m
+		return m
+	}
 }
