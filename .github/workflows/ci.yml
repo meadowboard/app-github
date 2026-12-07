@@ -40,6 +40,16 @@ jobs:
           MB_TEST_PG_IMAGE: postgres:${{ matrix.postgres }}
         run: go test -race -count=1 ./...
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: End-to-end tests against a Meadowboard server
+        run: ./scripts/e2e.sh -v
+
   lint:
     runs-on: ubuntu-latest
     steps:
