@@ -9,7 +9,8 @@ import (
 
 // newHandler serves what Meadowboard fetches from the app: the manifest at
 // /manifest.json and the message catalogues at /locales/<locale>.json, plus
-// the POST endpoints in post (GitHub's webhook) once the app syncs.
+// the POST endpoints in post (GitHub's webhook and the side panel) once the
+// app syncs.
 func newHandler(m *manifest.Manifest, post map[string]http.Handler) (http.Handler, error) {
 	body, err := m.JSON()
 	if err != nil {

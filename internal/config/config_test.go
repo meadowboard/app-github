@@ -15,6 +15,7 @@ func full() map[string]string {
 		"MEADOWBOARD_URL":             "https://acme.meadowboard.com/",
 		"MEADOWBOARD_CLIENT_ID":       "0193c9e2-0000-7000-8000-000000000001",
 		"MEADOWBOARD_CLIENT_SECRET":   "mbcs_x",
+		"MEADOWBOARD_SIGNING_SECRET":  "whsec_AAAA",
 		"DATABASE_URL":                "postgres://localhost/app",
 		"GITHUB_TOKEN":                "ghp_x",
 		"GITHUB_WEBHOOK_SECRET":       "shh",
