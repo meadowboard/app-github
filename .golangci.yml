@@ -1,0 +1,28 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - nolintlint
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        # All database access goes through internal/store.
+        sql-in-store-only:
+          files:
+            - "$all"
+            - "!**/internal/store/**"
+          deny:
+            - pkg: database/sql
+              desc: database access belongs in internal/store
+            - pkg: github.com/jackc/pgx
+              desc: database access belongs in internal/store
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
