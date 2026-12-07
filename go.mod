@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/meadowboard/sdk-go v0.0.0-20261207141520-cd86acdf11ba
+	github.com/meadowboard/sdk-go v0.0.0-20261207231439-19f51234259f
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
 )

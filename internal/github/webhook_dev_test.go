@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/meadowboard/app-github/internal/devlinks"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 type devRecorder struct {

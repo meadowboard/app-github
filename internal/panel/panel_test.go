@@ -19,8 +19,8 @@ import (
 	"github.com/meadowboard/sdk-go/extsync"
 	"github.com/meadowboard/sdk-go/webhooks"
 
-	"github.com/meadowboard/app-github/internal/devlinks"
 	"github.com/meadowboard/app-github/internal/messages"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 var item = uuid.MustParse("0193c9e2-0000-7000-8000-000000000001")
