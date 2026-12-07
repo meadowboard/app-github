@@ -20,7 +20,7 @@ import (
 
 	"github.com/meadowboard/sdk-go/extsync"
 
-	"github.com/meadowboard/app-github/internal/devlinks"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // The tests run against the newest supported PostgreSQL. Set

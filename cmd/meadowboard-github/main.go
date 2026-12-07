@@ -23,12 +23,12 @@ import (
 	"github.com/meadowboard/sdk-go/webhooks"
 
 	"github.com/meadowboard/app-github/internal/config"
-	"github.com/meadowboard/app-github/internal/devlinks"
 	"github.com/meadowboard/app-github/internal/github"
 	"github.com/meadowboard/app-github/internal/manifest"
 	"github.com/meadowboard/app-github/internal/messages"
 	"github.com/meadowboard/app-github/internal/panel"
 	"github.com/meadowboard/app-github/internal/store"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // version is set at build time with -ldflags "-X main.version=…".

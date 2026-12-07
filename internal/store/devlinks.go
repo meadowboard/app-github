@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/meadowboard/app-github/internal/devlinks"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 var _ devlinks.Store = (*Store)(nil)

@@ -15,8 +15,8 @@ import (
 	"github.com/meadowboard/sdk-go/extsync"
 	"github.com/meadowboard/sdk-go/webhooks"
 
-	"github.com/meadowboard/app-github/internal/devlinks"
 	"github.com/meadowboard/app-github/internal/messages"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // Node is an AppUiNode.

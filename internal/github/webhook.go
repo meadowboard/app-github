@@ -17,7 +17,7 @@ import (
 
 	"github.com/meadowboard/sdk-go/extsync"
 
-	"github.com/meadowboard/app-github/internal/devlinks"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // Target receives the changes GitHub reports. extsync.Syncer implements it.
