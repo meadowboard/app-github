@@ -1,0 +1,21 @@
+{
+    "app.description": "Hält Einträge in beide Richtungen mit GitHub-Issues synchron und verknüpft Pull-Requests, Branches und Commits mit den Einträgen, die sie nennen. Änderungen auf GitHub kommen als Vorschläge zur Prüfung zurück.",
+    "panel.commit": "{sha} {title}",
+    "panel.empty": "Auf GitHub nennt noch nichts diesen Eintrag. Verwenden Sie die Referenz des Eintrags, etwa MDW-12, in einem Branch-Namen, einer Commit-Nachricht oder einem Pull-Request-Titel.",
+    "comment.to_github_unknown": "Kommentar aus Meadowboard:\n\n{body}",
+    "panel.issue": "Issue {issue}",
+    "comment.to_github": "**{author}** hat in Meadowboard kommentiert:\n\n{body}",
+    "comment.from_github": "**@{author}** [hat auf GitHub kommentiert]({url}):\n\n{body}",
+    "proposal.rationale": "Auf GitHub geändert in [{issue}]({url}).",
+    "panel.branches": "Branches",
+    "fields.issue_url": "Link zum GitHub-Issue",
+    "panel.pull_request_merged": "#{number} {title} (gemergt)",
+    "proposal.merged_rationale": "Pull-Request [{title}]({url}) wurde gemergt und gibt an, diesen Eintrag zu schließen.",
+    "panel.pull_request_closed": "#{number} {title} (geschlossen)",
+    "fields.issue": "GitHub-Issue",
+    "panel.title": "GitHub",
+    "panel.pull_requests": "Pull-Requests",
+    "panel.pull_request_open": "#{number} {title} (offen)",
+    "panel.commits": "Commits",
+    "app.name": "GitHub"
+}
