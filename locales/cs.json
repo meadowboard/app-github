@@ -1,1 +1,21 @@
-{}
+{
+    "app.description": "Udržuje položky v obousměrné synchronizaci s úkoly na GitHubu a propojuje pull requesty, větve a commity s položkami, které uvádějí. Změny provedené na GitHubu se vracejí jako návrhy ke kontrole.",
+    "panel.commit": "{sha} {title}",
+    "panel.empty": "Na GitHub tuto položku zatím nic neuvádí. Vložte odkaz na položku, například MDW-12, do názvu větve, zprávy commitu nebo názvu pull requestu.",
+    "comment.to_github_unknown": "Komentář z Meadowboardu:\n\n{body}",
+    "panel.issue": "Úkol {issue}",
+    "comment.to_github": "**{author}** přidal(a) komentář v Meadowboardu:\n\n{body}",
+    "comment.from_github": "**@{author}** [přidal(a) komentář na GitHubu]({url}):\n\n{body}",
+    "proposal.rationale": "Změněno na GitHubu v [{issue}]({url}).",
+    "panel.branches": "Větve",
+    "fields.issue_url": "Odkaz na úkol na GitHubu",
+    "panel.pull_request_merged": "#{number} {title} (sloučený)",
+    "proposal.merged_rationale": "Pull request [{title}]({url}) byl sloučen a uvádí, že tuto položku uzavírá.",
+    "panel.pull_request_closed": "#{number} {title} (uzavřený)",
+    "fields.issue": "Úkol na GitHubu",
+    "panel.title": "GitHub",
+    "panel.pull_requests": "Pull requesty",
+    "panel.pull_request_open": "#{number} {title} (otevřený)",
+    "panel.commits": "Commity",
+    "app.name": "GitHub"
+}
