@@ -1,81 +1,98 @@
-# meadowboard/app-github
+<p align="center">
+  <a href="https://meadowboard.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meadowboard/.github/main/profile/meadowboard-logo-dark.svg">
+      <img src="https://raw.githubusercontent.com/meadowboard/.github/main/profile/meadowboard-logo-light.svg" alt="Meadowboard" width="300">
+    </picture>
+  </a>
+</p>
 
-The GitHub app for [Meadowboard](https://meadowboard.com): it keeps Meadowboard items and GitHub issues in sync in both directions, and links pull requests, branches and commits to the items they name.
+<p align="center">
+  <strong>The GitHub app for Meadowboard.</strong> Keeps items and GitHub issues in sync both ways,<br>
+  and links pull requests, branches and commits to the items they name.
+</p>
 
-Meadowboard is an open-source, agent-native project tracker: agents and apps work through one public API and MCP, and people supervise in a fast, accessible, local-first web client.
+<p align="center">
+  <a href="#readme"><img src="https://img.shields.io/badge/status-pre--release-c2410c" alt="Status: pre-release"></a>
+  <a href="https://github.com/meadowboard/app-github/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/meadowboard/app-github/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="https://github.com/meadowboard/app-github/pkgs/container/app-github"><img src="https://img.shields.io/badge/image-ghcr.io%2Fmeadowboard%2Fapp-github-2496ed" alt="Container image"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <a href="https://hosted.weblate.org/engage/meadowboard/"><img src="https://hosted.weblate.org/widget/meadowboard/app-github/svg-badge.svg" alt="Translation status"></a>
+</p>
 
-> **Pre-alpha.** Work in progress. Not for production.
+<p align="center">
+  <a href="https://meadowboard.com">Website</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/running.md">Settings</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="#translations">Translate</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
-## How it works
+> [!WARNING]
+> **Meadowboard isn't stable yet.** There is no supported release, and the API, the data model and everything built on them can still change in breaking ways from one commit to the next. Please don't trust it with work you can't afford to lose. Trying it out and telling us what breaks is very welcome.
 
-The app is an ordinary Meadowboard app. It uses only the public API through the [Go SDK](https://github.com/meadowboard/sdk-go) and its two-way sync helper, `extsync`, and has no privileges beyond the scopes an admin grants it at install time.
+## What's in here
 
-Each route connects a Meadowboard project with a GitHub repository:
+Meadowboard is an open-source project tracker built for teams where coding agents do much of the work. Agents and apps go through one public API and an MCP server, and people supervise in a local-first web client. This app connects it with GitHub.
 
-- **Meadowboard to GitHub.** Changes to a linked item's title, description and status are written to its issue right away. Done items close the issue as completed, cancelled items as not planned. New comments are copied to the issue. With `create_issues`, every new item of the project gets an issue too. Leave it off for a public repository unless everything in the project may be published.
-- **GitHub to Meadowboard.** Edits to a linked issue's title, description and open or closed state come back as proposals, so a person reviews them before they apply. With `import_issues`, every new open issue becomes a proposed new item. Comments on linked issues are copied to the item.
-- **Both sides changed the same thing?** The newer change wins. A rejected proposal keeps Meadowboard's version, and the app writes it back to the issue.
-- Each linked item shows its issue in the app's own custom fields. The app keeps its own state (which item is linked to which issue) in its own PostgreSQL database, and never echoes its own changes back.
-- **Pull requests, branches and commits** that name an item by its reference, such as `MDW-12` in a branch name, a commit message or a pull request title, show up in the app's panel on the item. When a pull request that says it closes an item ("Fixes MDW-12", "closes", "resolves") is merged, the app proposes moving the item to done, with the pull request as evidence.
-- GitHub reports changes by webhook. If deliveries are missed, for example while the app is down, the app catches up by asking GitHub for recently updated issues every 10 minutes.
+Each route connects a Meadowboard project with a GitHub repository. It works with github.com or GitHub Enterprise Server.
 
-Confidential items are never synced: the app doesn't ask for `confidential:read`, so it can't see them.
+- **Meadowboard to GitHub.** Title, description and status changes on a linked item are written to its issue right away, and new comments are copied. Done items close the issue as completed, cancelled items as not planned.
+- **GitHub to Meadowboard.** Edits on a linked issue come back as **proposals**, so a person reviews them before anything changes. New open issues can be imported as proposed items too.
+- **Pull requests, branches and commits** that mention an item, such as `MDW-12` in a branch name, show up in the app's panel on the item. When a pull request that says "Fixes MDW-12" is merged, the app proposes moving the item to done.
+- **Nothing confidential leaves.** The app never asks for `confidential:read`, so confidential items are invisible to it. New items get an issue only on routes where `create_issues` is on, so a public repository publishes nothing you didn't ask for.
 
-## Run it
+It is an ordinary Meadowboard app with no privileges beyond the scopes an admin grants at install time, built on the [Go SDK](https://github.com/meadowboard/sdk-go)'s `extsync` and `devlinks` helpers. [docs/how-it-works.md](docs/how-it-works.md) covers conflicts, catch-up after missed webhooks and the rest.
 
-The app needs PostgreSQL 16 or newer, a GitHub token and a public `https` address.
+## Quick start
 
-1. Start it with only `MEADOWBOARD_GITHUB_BASE_URL` set. It serves its manifest at `<base URL>/manifest.json`.
-2. In Meadowboard, an owner or admin installs the app from that URL. Meadowboard shows the app's OAuth client id and secret and its signing secret once.
-3. Create a GitHub token that can read and write issues of the repositories, and a webhook on each repository (or the organisation) that sends **Issues**, **Issue comments**, **Pull requests**, **Pushes** and **Branch or tag creation** to `<base URL>/hooks/github` as `application/json`, with a secret.
-4. Restart the app with all the settings below.
-
-| Variable | |
-|---|---|
-| `MEADOWBOARD_GITHUB_BASE_URL` | The `https` URL Meadowboard reaches the app at. Required. |
-| `MEADOWBOARD_GITHUB_ADDR` | The address to listen on. Default `:8080`. |
-| `MEADOWBOARD_GITHUB_LOCALE` | The language of the text the app writes on items and issues. Default `en`. |
-| `MEADOWBOARD_URL` | The workspace's URL, such as `https://acme.meadowboard.com`. |
-| `MEADOWBOARD_CLIENT_ID`, `MEADOWBOARD_CLIENT_SECRET` | The app's OAuth client, from the install. Setting the id turns syncing on. |
-| `MEADOWBOARD_SIGNING_SECRET` | The app's signing secret (`whsec_…`), from the install. Meadowboard signs its requests for the item panel with it. |
-| `DATABASE_URL` | The app's PostgreSQL database, such as `postgres://app@db/meadowboard_github`. |
-| `GITHUB_TOKEN` | A GitHub token that can read and write the repositories' issues. |
-| `GITHUB_WEBHOOK_SECRET` | The secret of the GitHub webhook. |
-| `GITHUB_API_URL` | For GitHub Enterprise Server: `https://<host>/api/v3`. Default `https://api.github.com`. |
-| `MEADOWBOARD_GITHUB_ROUTES` | A JSON list of routes, for example `[{"project_id": "0193…", "repository": "acme/api", "import_issues": true, "create_issues": false}]`. |
-
-### As a container
-
-The `Dockerfile` builds a small image that runs the app as an unprivileged user on port 8080. Pass the settings above as environment variables:
+You need a Meadowboard workspace, PostgreSQL 16 or newer, a GitHub token that can read and write the repositories' issues, and a public `https` address for the app.
 
 ```sh
-docker build --build-arg VERSION=1.0.0 -t meadowboard-github .
-docker run -p 8080:8080 -e MEADOWBOARD_GITHUB_BASE_URL=https://github-app.example.com meadowboard-github
+docker run -p 8080:8080 -e MEADOWBOARD_GITHUB_BASE_URL=https://github-app.example.com \
+  ghcr.io/meadowboard/app-github:main
 ```
 
-Put a TLS-terminating proxy in front of it for the `https` address. If the app and Meadowboard run on the same private network, list the app's host name in the server's `MB_TRUSTED_APP_HOSTS`.
+1. With only the base URL set, the app serves its manifest at `<base URL>/manifest.json`. An owner or admin installs it from there in Meadowboard, which shows the app's credentials once.
+2. On GitHub, add a webhook that sends **Issues**, **Issue comments**, **Pull requests**, **Pushes** and **Branch or tag creation** events to `<base URL>/hooks/github`, with a secret.
+3. Restart the app with the credentials, `DATABASE_URL`, `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET` and the routes.
 
-## Develop
+[docs/running.md](docs/running.md) lists every setting and how to build the image yourself.
+
+## Development
+
+You need Go 1.27 or newer and Docker for the database and end-to-end tests.
 
 ```sh
 go test -short ./...   # unit tests
-go test ./...          # and the store's tests against PostgreSQL (needs Docker)
-./scripts/e2e.sh       # end-to-end tests against a real server (needs Docker)
+go test ./...          # and the store's tests against PostgreSQL
+./scripts/e2e.sh       # end-to-end tests against a real Meadowboard server
 golangci-lint run
 ```
 
-The end-to-end tests in `e2e/` build the server at the commit pinned in `e2e/SERVER_VERSION`, start it with PostgreSQL and a test mail server, sign in as the workspace owner, and install the app from its manifest. A fake GitHub API stands in for GitHub, and the tests send it signed webhooks. They check, through Meadowboard's public API, that items become issues and their changes and comments reach GitHub, that edits and new issues on GitHub come back as proposals (and a rejected one is undone on the issue), that comments are copied once, that pull requests show in the side panel and a merged one proposes closing the item, and that a confidential item never reaches GitHub.
+The end-to-end tests build the server pinned in `e2e/SERVER_VERSION`, install the app from its manifest and drive a fake GitHub API with signed webhooks, then check the results through Meadowboard's public API, including that a confidential item never reaches GitHub. Set `MB_TEST_PG_IMAGE` (for example `postgres:16`) to test the store against another PostgreSQL version.
 
-Set `MB_TEST_PG_IMAGE` (for example `postgres:16`) to test the store against another PostgreSQL version.
+## Contributing
 
-Read [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
+You don't need anyone's permission to start. Some good ways in:
+
+- **Report something.** A bug, a GitHub event the app ignores, a step missing from this README: [open an issue](https://github.com/meadowboard/app-github/issues/new). Security problems go through [SECURITY.md](SECURITY.md) instead, never a public issue.
+- **Fix something.** Small pull requests get reviewed fastest. For anything bigger, open an issue first so we can agree on the approach. Sync logic that isn't specific to GitHub belongs in the [SDK](https://github.com/meadowboard/sdk-go), so every tracker's app gets it.
+- **Translate.** See below.
+
+Before your first pull request, read [CONTRIBUTING.md](CONTRIBUTING.md). Two things matter from the start: every commit is signed off under the [DCO](https://developercertificate.org/) (`git commit -s`) and [signed](CONTRIBUTING.md#signed-commits) with a GPG or SSH key so GitHub shows it as Verified, and [AGENTS.md](AGENTS.md) holds the architecture rules, which apply to people and coding agents alike. Everyone taking part follows the [code of conduct](https://github.com/meadowboard/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Translations
 
 [![Translation status](https://hosted.weblate.org/widget/meadowboard/app-github/svg-badge.svg)](https://hosted.weblate.org/projects/meadowboard/app-github/)
 
-Translations are managed on [Hosted Weblate](https://hosted.weblate.org/engage/meadowboard/). English (`locales/en.json`) is the source language. Czech and German are translated in Weblate only, and Weblate sends the changes back as pull requests. To help translate, sign up on Weblate and pick a language. Please don't edit the translated catalogues here by hand.
+Meadowboard is translated on [Hosted Weblate](https://hosted.weblate.org/engage/meadowboard/). English (`locales/en.json`) is the source language. Czech and German are translated in Weblate only, and Weblate sends the changes back as pull requests. To help, sign up on Weblate and pick a language. Please don't edit the translated catalogues here by hand: Weblate would overwrite the change.
 
 ## License
 
-Apache License 2.0.
+[Apache License 2.0](LICENSE). Every feature is open source; nothing is held back for a paid edition.
+
+---
+
+<sub>Meadowboard lives in several repositories: <a href="https://github.com/meadowboard/server">server</a> · <a href="https://github.com/meadowboard/web">web</a> · <a href="https://github.com/meadowboard/sdk-go">sdk-go</a> · <a href="https://github.com/meadowboard/sdk-js">sdk-js</a> · <b>app-github</b> · <a href="https://github.com/meadowboard/app-forgejo">app-forgejo</a> · <a href="https://github.com/meadowboard/app-triage">app-triage</a></sub>
