@@ -1,0 +1,94 @@
+name: release
+
+# Cuts a release of the app from the tip of main. The version follows from the
+# Conventional Commits since the last release, the notes are the ones GitHub
+# generates (every pull request with its author, new contributors and the full
+# changelog link). The release carries the binaries for Linux, macOS and
+# Windows with their checksums, and the container image is published as
+# ghcr.io/meadowboard/app-github:<version>. See docs/releasing.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release this version instead of the computed one, such as 1.0.0 or 0.4.0-rc.1
+        type: string
+        required: false
+      dry_run:
+        description: Only work out the version and the notes
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      previous: ${{ steps.plan.outputs.previous }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Work out the version and the notes
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: scripts/release/plan.sh --prefix v --version "$VERSION" >> "$GITHUB_OUTPUT"
+
+  draft:
+    needs: plan
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Build the binaries
+        run: scripts/release/build.sh "$VERSION" "$RUNNER_TEMP/dist"
+      - name: Create the draft release
+        run: |
+          scripts/release/release-notes.sh "$TAG" "$GITHUB_SHA" ${PREVIOUS:+"$PREVIOUS"} > "$RUNNER_TEMP/notes.md"
+          flags=()
+          [[ "$PRERELEASE" == true ]] && flags+=(--prerelease)
+          gh release create "$TAG" "$RUNNER_TEMP"/dist/* --draft --target "$GITHUB_SHA" \
+            --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+
+  image:
+    needs: [plan, draft]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      prerelease: ${{ needs.plan.outputs.prerelease == 'true' }}
+
+  publish:
+    needs: [plan, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false
