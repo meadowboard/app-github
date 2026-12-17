@@ -5,19 +5,30 @@ name: image
 #
 #   ghcr.io/meadowboard/app-github:main          the latest commit on main
 #   ghcr.io/meadowboard/app-github:sha-<commit>  each commit on main
-#   ghcr.io/meadowboard/app-github:<version>     each vX.Y.Z tag, also :latest
+#   ghcr.io/meadowboard/app-github:<version>     each release, also :latest unless a pre-release
+#
+# The release workflow calls this one for a release.
 
 on:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
+  workflow_call:
+    inputs:
+      version:
+        description: The release version, such as 1.2.3
+        type: string
+        required: true
+      prerelease:
+        description: Leave :latest where it is
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: image-${{ github.ref }}
+  group: image-${{ inputs.version || github.ref }}
 
 jobs:
   publish:
@@ -31,14 +42,15 @@ jobs:
         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Build and push
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          RELEASE: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
           SHA: ${{ github.sha }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          if [ "$REF_TYPE" = tag ]; then
-            version="${REF_NAME#v}"
-            tags=(-t "$image:$version" -t "$image:latest")
+          if [ -n "$RELEASE" ]; then
+            version="$RELEASE"
+            tags=(-t "$image:$version")
+            [ "$PRERELEASE" = true ] || tags+=(-t "$image:latest")
           else
             # A semantic version, as the manifest needs one.
             version="0.0.0-main.g${SHA::12}"
