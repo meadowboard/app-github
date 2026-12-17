@@ -9,10 +9,6 @@ name: release
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: Release this version instead of the computed one, such as 1.0.0 or 0.4.0-rc.1
-        type: string
-        required: false
       dry_run:
         description: Only work out the version and the notes
         type: boolean
@@ -41,8 +37,7 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-        run: scripts/release/plan.sh --prefix v --version "$VERSION" >> "$GITHUB_OUTPUT"
+        run: scripts/release/plan.sh --prefix v >> "$GITHUB_OUTPUT"
 
   draft:
     needs: plan
