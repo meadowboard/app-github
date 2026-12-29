@@ -17,5 +17,21 @@
   "panel.commits": "Commits",
   "panel.commit": "{sha} {title}",
   "panel.empty": "Nothing on GitHub names this item yet. Put the item's reference, such as MDW-12, in a branch name, a commit message or a pull request title.",
-  "proposal.merged_rationale": "Pull request [{title}]({url}) was merged and says it closes this item."
+  "proposal.merged_rationale": "Pull request [{title}]({url}) was merged and says it closes this item.",
+  "tools.get_links.description": "Shows what is linked to an item on GitHub: its issue, and the pull requests, branches and commits, with their state.",
+  "tools.link_issue.description": "Links an item with a GitHub issue that already exists, in the repository connected with the item's project. From then on the two are kept in sync: later changes to the item are written to the issue, and what differs on the issue is proposed as a change to the item. Linking may need a person's approval.",
+  "tools.link_pull_request.description": "Shows a pull request on an item although it doesn't name the item. Works for the repository connected with the item's project. A pull request that names the item, such as MDW-12, in its title, description or branch is linked by itself.",
+  "tools.link_issue.linked": "{issue} and the item are linked and kept in sync from now on. What differs on the issue is proposed as a change to the item.",
+  "tools.link_issue.proposed": "Linking {issue} needs a person's approval. The link starts when they approve it.",
+  "tools.link_pull_request.linked": "{pull_request} is linked to the item.",
+  "tools.error.item_not_found": "There is no such item, or you can't see it.",
+  "tools.error.reference": "Give the issue or pull request with its repository, such as octo/hello#12.",
+  "tools.error.not_connected": "That repository isn't connected with the item's project.",
+  "tools.error.issue_not_found": "The app can't find that issue on GitHub.",
+  "tools.error.pull_request_not_found": "The app can't find that pull request on GitHub.",
+  "tools.error.issue_linked": "That issue is already linked to another item.",
+  "tools.error.item_linked": "The item is already linked to another issue.",
+  "tools.error.unavailable": "GitHub isn't answering right now. Try again later.",
+  "tools.error.failed": "The app couldn't finish this. Try again later.",
+  "tools.error.forbidden": "The app's GitHub token isn't allowed to read that."
 }

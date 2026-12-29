@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/meadowboard/sdk-go/apptools"
 	"github.com/meadowboard/sdk-go/extsync"
 	"github.com/meadowboard/sdk-go/meadowboard"
 	"github.com/meadowboard/sdk-go/oauth"
@@ -28,6 +29,7 @@ import (
 	"github.com/meadowboard/app-github/internal/messages"
 	"github.com/meadowboard/app-github/internal/panel"
 	"github.com/meadowboard/app-github/internal/store"
+	"github.com/meadowboard/app-github/internal/tools"
 	"github.com/meadowboard/sdk-go/devlinks"
 )
 
@@ -111,9 +113,10 @@ func setUp(ctx context.Context, cfg *config.Config, log *slog.Logger) (*extsync.
 		st.Close()
 		return nil, nil, nil, err
 	}
+	userAgent := meadowboard.WithUserAgent("meadowboard-github/" + version + " " + meadowboard.DefaultUserAgent)
 	client, err := meadowboard.New(api,
 		meadowboard.WithTokenSource(oauth.TokenSource(cc.TokenSource(context.WithoutCancel(ctx)))),
-		meadowboard.WithUserAgent("meadowboard-github/"+version+" "+meadowboard.DefaultUserAgent),
+		userAgent,
 	)
 	if err != nil {
 		st.Close()
@@ -182,6 +185,17 @@ func setUp(ctx context.Context, cfg *config.Config, log *slog.Logger) (*extsync.
 	}
 	panelHandler := &panel.Handler{Verifier: verifier, Links: st, Messages: catalogues(cfg.Locale), Logger: log}
 
+	toolHandler := &apptools.Handler{
+		Verifier: verifier,
+		BaseURL:  api,
+		Options:  []meadowboard.Option{userAgent},
+		Tools: (&tools.Tools{
+			Links: st, Issues: syncer, PullRequests: linker, GitHub: gh, Routes: routes, Messages: msgs,
+		}).All(),
+		FailedMessage: msgs.Format("tools.error.failed", nil),
+		Logger:        log,
+	}
+
 	var repos []string
 	for _, r := range s.Routes {
 		repos = append(repos, r.Repository)
@@ -190,6 +204,7 @@ func setUp(ctx context.Context, cfg *config.Config, log *slog.Logger) (*extsync.
 	return syncer, map[string]http.Handler{
 		"/hooks/github":        wh,
 		manifest.ItemPanelPath: panelHandler,
+		manifest.ToolsPath:     toolHandler,
 	}, st.Close, nil
 }
 

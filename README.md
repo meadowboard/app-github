@@ -41,6 +41,7 @@ Each route connects a Meadowboard project with a GitHub repository. It works wit
 - **Meadowboard to GitHub.** Title, description and status changes on a linked item are written to its issue right away, and new comments are copied. Done items close the issue as completed, cancelled items as not planned.
 - **GitHub to Meadowboard.** Edits on a linked issue come back as **proposals**, so a person reviews them before anything changes. New open issues can be imported as proposed items too.
 - **Pull requests, branches and commits** that mention an item, such as `MDW-12` in a branch name, show up in the app's panel on the item. When a pull request that says "Fixes MDW-12" is merged, the app proposes moving the item to done.
+- **Tools for agents**: agents connected to Meadowboard over MCP can see what is linked to an item, and link an issue or a pull request that already exists.
 - **Nothing confidential leaves.** The app never asks for `confidential:read`, so confidential items are invisible to it. New items get an issue only on routes where `create_issues` is on, so a public repository publishes nothing you didn't ask for.
 
 It is an ordinary Meadowboard app with no privileges beyond the scopes an admin grants at install time, built on the [Go SDK](https://github.com/meadowboard/sdk-go)'s `extsync` and `devlinks` helpers. [docs/how-it-works.md](docs/how-it-works.md) covers conflicts, catch-up after missed webhooks and the rest.

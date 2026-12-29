@@ -49,6 +49,8 @@ type Manifest struct {
 	Scopes          []string      `json:"scopes"`
 	CustomFields    []CustomField `json:"custom_fields"`
 	UI              UI            `json:"ui"`
+	MCPToolPrefix   string        `json:"mcp_tool_prefix"`
+	MCPTools        []Tool        `json:"mcp_tools"`
 }
 
 // UI holds the app's UI slots.
@@ -61,6 +63,52 @@ type UI struct {
 type Slot struct {
 	Mode     string `json:"mode"`
 	Endpoint string `json:"endpoint"`
+}
+
+// Tool is an MCP tool the app offers agents through Meadowboard's MCP
+// server.
+type Tool struct {
+	Name           string         `json:"name"`
+	DescriptionKey string         `json:"description_key"`
+	InputSchema    map[string]any `json:"input_schema"`
+	Endpoint       string         `json:"endpoint"`
+	// ActForCaller gives each call a token that acts for its caller.
+	ActForCaller bool `json:"act_for_caller"`
+}
+
+// ToolPrefix prefixes the app's tool names for agents: github__link_issue.
+const ToolPrefix = "github"
+
+// The app's tools, all served at ToolsPath.
+const (
+	ToolGetLinks        = "get_links"
+	ToolLinkIssue       = "link_issue"
+	ToolLinkPullRequest = "link_pull_request"
+
+	ToolsPath = "/mcp/tools"
+)
+
+func tools() []Tool {
+	itemID := map[string]any{"type": "string", "format": "uuid", "description": "The item's id."}
+	ref := func(what string) map[string]any {
+		return map[string]any{"type": "string", "maxLength": 250, "pattern": `^[^/#\s]+/[^/#\s]+#[1-9][0-9]*$`, "description": what}
+	}
+	tool := func(name string, props map[string]any, required ...string) Tool {
+		return Tool{
+			Name:           name,
+			DescriptionKey: "tools." + name + ".description",
+			InputSchema:    map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": props},
+			Endpoint:       ToolsPath,
+			ActForCaller:   true,
+		}
+	}
+	return []Tool{
+		tool(ToolGetLinks, map[string]any{"item_id": itemID}, "item_id"),
+		tool(ToolLinkIssue, map[string]any{"item_id": itemID,
+			"issue": ref("The issue, such as octo/hello#12.")}, "item_id", "issue"),
+		tool(ToolLinkPullRequest, map[string]any{"item_id": itemID,
+			"pull_request": ref("The pull request, such as octo/hello#34.")}, "item_id", "pull_request"),
+	}
 }
 
 // ItemPanelPath is the endpoint of the item side panel.
@@ -109,7 +157,9 @@ func New(baseURL, version string) (*Manifest, error) {
 			{Key: FieldIssue, Type: "string", LabelKey: "fields.issue"},
 			{Key: FieldIssueURL, Type: "url", LabelKey: "fields.issue_url"},
 		},
-		UI: UI{ItemSidePanel: Slot{Mode: "declarative", Endpoint: ItemPanelPath}},
+		UI:            UI{ItemSidePanel: Slot{Mode: "declarative", Endpoint: ItemPanelPath}},
+		MCPToolPrefix: ToolPrefix,
+		MCPTools:      tools(),
 	}, nil
 }
 

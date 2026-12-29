@@ -182,3 +182,31 @@ func TestClient_Errors(t *testing.T) {
 		})
 	}
 }
+
+func TestIssueRepository_FollowsATransfer(t *testing.T) {
+	f := &fakeGitHub{handle: func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"number":3,"repository_url":"https://api.github.com/repos/octo/elsewhere"}`))
+	}}
+	if got, err := f.client(t).IssueRepository(context.Background(), "octo/hello#12"); err != nil || got != "octo/elsewhere" {
+		t.Errorf("got %q, %v", got, err)
+	}
+}
+
+func TestPullRequest(t *testing.T) {
+	f := &fakeGitHub{handle: func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/repos/octo/hello/pulls/34" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"number":34,"html_url":"https://github.com/octo/hello/pull/34","title":"Fix","body":null,"state":"closed","merged":true,
+			"updated_at":"2026-12-07T10:00:00Z","head":{"ref":"fix"},"base":{"repo":{"full_name":"octo/hello"}}}`))
+	}}
+	c := f.client(t)
+	pr, err := c.PullRequest(context.Background(), "octo/hello", 34)
+	if err != nil || pr.State != "merged" || pr.Repository != "octo/hello" || pr.Number != 34 || pr.Branch != "fix" {
+		t.Errorf("got %+v, %v", pr, err)
+	}
+	if _, err := c.PullRequest(context.Background(), "octo/hello", 35); !errors.Is(err, extsync.ErrIssueNotFound) {
+		t.Errorf("err = %v, want not found", err)
+	}
+}

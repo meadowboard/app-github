@@ -229,6 +229,8 @@ func TestGitHub(t *testing.T) {
 		return is.State == "closed" && is.StateReason != nil && *is.StateReason == "completed"
 	})
 
+	testAgentTools(t, stack, gh, project, inst.AppID)
+
 	// A forged webhook is refused.
 	body, _ := json.Marshal(issuePayload("edited", is, "mallory"))
 	req, _ := http.NewRequest("POST", base+"/hooks/github", bytes.NewReader(body))
@@ -242,6 +244,83 @@ func TestGitHub(t *testing.T) {
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("forged webhook: status %d, want 401", resp.StatusCode)
 	}
+}
+
+// testAgentTools links an issue and a pull request that already exist, as an
+// agent whose changes need a review.
+func testAgentTools(t *testing.T, stack *Stack, gh *fakeGitHub, project, appID string) {
+	t.Helper()
+	owner := stack.Owner
+	// The agent acts for the owner, who can't review its changes.
+	reviewer := stack.Invite(t, "reviewer@example.com")
+	agent := stack.Agent(t, "Linker", scopes)
+	call := func(tool string, args map[string]any) (out struct {
+		IsError    bool            `json:"isError"`
+		Structured json.RawMessage `json:"structuredContent"`
+		Content    []struct {
+			Text string `json:"text"`
+		} `json:"content"`
+	}) {
+		t.Helper()
+		agent.Do(t, "POST", "/v1/app-tools/github__"+tool, map[string]any{"arguments": args}, &out, http.StatusOK)
+		return out
+	}
+
+	// The item starts confidential, so the app doesn't create an issue for
+	// it, and neither the app nor the agent sees it.
+	item := newUUID()
+	owner.Mutate(t, "createItem", map[string]any{"item_id": item, "project_id": project, "title": "Login loops", "confidential": true})
+	existing := gh.Open("Login loops forever", "", "octocat")
+	key := fmt.Sprintf("%s#%d", repo, existing.Number)
+	if res := call("link_issue", map[string]any{"item_id": item, "issue": key}); !res.IsError || !strings.Contains(res.Content[0].Text, "item.not_found") {
+		t.Fatalf("linking a confidential item = %+v", res)
+	}
+	owner.Mutate(t, "setConfidential", map[string]any{"item_id": item, "confidential": false, "embargo_until": nil})
+
+	// The agent's request waits for a review, and nothing syncs until then.
+	res := call("link_issue", map[string]any{"item_id": item, "issue": key})
+	var linked struct {
+		Status     string `json:"status"`
+		ProposalID string `json:"proposal_id"`
+	}
+	if err := json.Unmarshal(res.Structured, &linked); err != nil || res.IsError || linked.Status != "proposed" {
+		t.Fatalf("link_issue = %+v %s", res, res.Structured)
+	}
+	if f := getItem(t, owner, item).Item.CustomFields[manifestID]; len(f) != 0 {
+		t.Fatalf("the item shows an issue before the review: %v", f)
+	}
+
+	// Approving it links the two. The issue stays as it is, and its title is
+	// proposed for the item.
+	reviewer.Mutate(t, "approveProposal", map[string]any{"proposal_id": linked.ProposalID})
+	waitFor(t, 30*time.Second, "the issue's title to be proposed", func() bool {
+		for _, p := range listProposals(t, owner, "?status=open&item="+item) {
+			if f, _ := p.Mutation.Args["fields"].(map[string]any); p.Proposer == appID && f["title"] == "Login loops forever" {
+				return true
+			}
+		}
+		return false
+	})
+	if is, _ := gh.Issue(fmt.Sprint(existing.Number)); is.Title != "Login loops forever" {
+		t.Fatalf("linking changed the issue's title to %q", is.Title)
+	}
+
+	if res := call("link_pull_request", map[string]any{"item_id": item, "pull_request": repo + "#77"}); res.IsError {
+		t.Fatalf("link_pull_request = %+v", res)
+	}
+	got := string(call("get_links", map[string]any{"item_id": item}).Structured)
+	for _, want := range []string{key, `"linked"`, "/pull/77", "Keep the session alive"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("get_links = %s, want %s in it", got, want)
+		}
+	}
+
+	// From now on the two are in sync.
+	owner.Mutate(t, "updateItemFields", map[string]any{"item_id": item, "fields": map[string]any{"title": "Login loops on Safari"}})
+	waitFor(t, 30*time.Second, "the linked issue's new title", func() bool {
+		is, _ := gh.Issue(fmt.Sprint(existing.Number))
+		return is.Title == "Login loops on Safari"
+	})
 }
 
 func repository() map[string]any {
