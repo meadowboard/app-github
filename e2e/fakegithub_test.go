@@ -35,6 +35,8 @@ type fakeIssue struct {
 	StateReason *string   `json:"state_reason"`
 	UpdatedAt   time.Time `json:"updated_at"`
 	User        fakeUser  `json:"user"`
+
+	RepositoryURL string `json:"repository_url"`
 }
 
 type fakeUser struct {
@@ -129,6 +131,13 @@ func startFakeGitHub(t *testing.T, repo, login, token string) *fakeGitHub {
 		n, _ := strconv.Atoi(r.PathValue("n"))
 		writeJSON(w, http.StatusCreated, g.Comment(n, in.Body, login))
 	})
+	mux.HandleFunc("GET /repos/"+repo+"/pulls/77", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"number": 77, "html_url": "https://github.com/" + repo + "/pull/77", "title": "Keep the session alive",
+			"state": "open", "merged": false, "updated_at": time.Now().UTC(),
+			"head": map[string]any{"ref": "session"}, "base": map[string]any{"repo": map[string]any{"full_name": repo}},
+		})
+	})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+token {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Bad credentials"})
@@ -156,6 +165,7 @@ func (g *fakeGitHub) Open(title, body, login string) fakeIssue {
 	is := &fakeIssue{
 		Number: n, HTMLURL: fmt.Sprintf("https://github.com/%s/issues/%d", g.repo, n),
 		Title: title, Body: &body, State: "open", UpdatedAt: time.Now().UTC(), User: fakeUser{Login: login},
+		RepositoryURL: "https://api.github.com/repos/" + g.repo,
 	}
 	g.issues[n] = is
 	return *is

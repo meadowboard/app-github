@@ -32,6 +32,14 @@ func TestNew_MatchesTheAppManifestSchema(t *testing.T) {
 	if got.Ui == nil || got.Ui.ItemSidePanel == nil {
 		t.Errorf("no item side panel: %s", b)
 	}
+	if got.McpTools == nil || len(*got.McpTools) != 3 {
+		t.Fatalf("tools = %+v, want 3", got.McpTools)
+	}
+	for _, tool := range *got.McpTools {
+		if tool.ActForCaller == nil || !*tool.ActForCaller {
+			t.Errorf("%s doesn't act for its caller", tool.Name)
+		}
+	}
 	if len(got.Locales) == 0 || got.Locales[0] != "en" {
 		t.Errorf("locales = %v, want en first", got.Locales)
 	}
@@ -49,6 +57,9 @@ func TestNew_EveryMessageKeyIsInTheEnglishCatalogue(t *testing.T) {
 	keys := []string{m.NameKey, m.DescriptionKey}
 	for _, f := range m.CustomFields {
 		keys = append(keys, f.LabelKey)
+	}
+	for _, tool := range m.MCPTools {
+		keys = append(keys, tool.DescriptionKey)
 	}
 	for _, k := range keys {
 		if en[k] == "" {

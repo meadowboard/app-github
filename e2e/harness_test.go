@@ -40,6 +40,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/meadowboard/sdk-go/oauth"
 )
 
 // ownerEmail is the first owner of the test workspace.
@@ -56,6 +58,7 @@ type Stack struct {
 	tls   *tls.Config    // the certificate that the server trusts
 	roots *x509.CertPool // the CA behind it
 	logs  *bytes.Buffer
+	mail  *mailServer
 }
 
 // Start starts the server, or skips the test when the environment doesn't
@@ -129,6 +132,7 @@ func Start(t *testing.T, extraEnv ...string) *Stack {
 		_ = resp.Body.Close()
 		return resp.StatusCode == http.StatusOK
 	})
+	s.mail = mail
 	s.Owner = s.signIn(t, mail, ownerEmail)
 	return s
 }
@@ -212,10 +216,41 @@ func (s *Stack) Install(t *testing.T, manifestURL string, scopes []string) Insta
 	return inst
 }
 
-// Session calls the API with a session cookie, or without credentials.
+// Invite adds a person as an admin and signs them in.
+func (s *Stack) Invite(t *testing.T, email string) *Session {
+	t.Helper()
+	s.Owner.Mutate(t, "inviteMember", map[string]any{"invitation_id": newUUID(), "email": email, "role": "admin"})
+	return s.signIn(t, s.mail, email)
+}
+
+// Agent creates an agent of the owner whose changes need a review, and signs
+// it in.
+func (s *Stack) Agent(t *testing.T, name string, scopes []string) *Session {
+	t.Helper()
+	id := newUUID()
+	s.Owner.Mutate(t, "createAgent", map[string]any{"agent_id": id, "display_name": name, "autonomy_level": "propose", "granted_scopes": scopes})
+	var creds struct {
+		ClientID     string `json:"client_id"`
+		ClientSecret string `json:"client_secret"`
+	}
+	s.Owner.Do(t, "POST", "/v1/agents/"+id+"/client-secret", nil, &creds, http.StatusCreated)
+	cc, err := oauth.ClientCredentials(s.URL+"/v1", creds.ClientID, creds.ClientSecret, scopes...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := cc.Token(context.Background())
+	if err != nil {
+		t.Fatalf("sign the agent in: %v", err)
+	}
+	return &Session{base: s.URL, token: tok.AccessToken}
+}
+
+// Session calls the API with a session cookie or an access token, or
+// without credentials.
 type Session struct {
 	base   string
 	cookie string
+	token  string
 }
 
 func (c *Session) request(t *testing.T, method, path string, body any) *http.Response {
@@ -239,6 +274,9 @@ func (c *Session) request(t *testing.T, method, path string, body any) *http.Res
 	req.Header.Set("Origin", c.base)
 	if c.cookie != "" {
 		req.Header.Set("Cookie", "mb_session="+c.cookie)
+	}
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

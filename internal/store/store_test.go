@@ -191,7 +191,7 @@ func TestOpen_MigratesOnce(t *testing.T) {
 		t.Fatalf("second migration: %v", err)
 	}
 	var n int
-	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM schema_migrations").Scan(&n); err != nil || n != 2 {
+	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM schema_migrations").Scan(&n); err != nil || n != 3 {
 		t.Errorf("schema_migrations rows = %d, %v", n, err)
 	}
 }
@@ -217,6 +217,12 @@ func TestStore_DevLinks(t *testing.T) {
 	}
 	if want := []devlinks.Link{pr, commit}; !reflect.DeepEqual(got, want) {
 		t.Errorf("links = %+v, want %+v", got, want)
+	}
+	if got, err := s.PullRequestLinks(ctx, "octo/hello", "5"); err != nil || !reflect.DeepEqual(got, []devlinks.Link{pr}) {
+		t.Errorf("links of the pull request = %+v, %v", got, err)
+	}
+	if got, err := s.PullRequestLinks(ctx, "octo/hello", "abc"); err != nil || len(got) != 0 {
+		t.Errorf("a commit was found as a pull request: %+v, %v", got, err)
 	}
 	if other, _ := s.DevLinks(ctx, item2); len(other) != 0 {
 		t.Errorf("another item has %+v", other)

@@ -8,7 +8,7 @@ import (
 	"github.com/meadowboard/sdk-go/devlinks"
 )
 
-var _ devlinks.Store = (*Store)(nil)
+var _ devlinks.PullRequestStore = (*Store)(nil)
 
 // PutDevLink implements devlinks.Store.
 func (s *Store) PutDevLink(ctx context.Context, l devlinks.Link) error {
@@ -22,8 +22,17 @@ func (s *Store) PutDevLink(ctx context.Context, l devlinks.Link) error {
 
 // DevLinks implements devlinks.Store: an item's links, newest first.
 func (s *Store) DevLinks(ctx context.Context, itemID uuid.UUID) ([]devlinks.Link, error) {
+	return s.devLinks(ctx, "item_id = $1", itemID)
+}
+
+// PullRequestLinks implements devlinks.PullRequestStore.
+func (s *Store) PullRequestLinks(ctx context.Context, repository, number string) ([]devlinks.Link, error) {
+	return s.devLinks(ctx, "kind = 'pull_request' AND repository = $1 AND ref = $2", repository, number)
+}
+
+func (s *Store) devLinks(ctx context.Context, where string, args ...any) ([]devlinks.Link, error) {
 	rows, err := s.pool.Query(ctx, `SELECT item_id, kind, repository, ref, url, title, state, updated_at
-		FROM dev_links WHERE item_id = $1 ORDER BY updated_at DESC, kind, repository, ref`, itemID)
+		FROM dev_links WHERE `+where+` ORDER BY updated_at DESC, kind, repository, ref`, args...)
 	if err != nil {
 		return nil, err
 	}

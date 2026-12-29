@@ -26,6 +26,7 @@ cmd/meadowboard-github/  The binary: one HTTP server plus the sync workers
 internal/config/         Configuration from the environment
 internal/github/         GitHub REST client (an extsync.Tracker), webhook receiver and catch-up poller
 internal/panel/          The declarative side panel on items
+internal/tools/          The MCP tools the app offers agents
 internal/messages/       Formats the text the app writes, from locales/
 internal/store/          The app's PostgreSQL store; the only package with SQL
 internal/manifest/       The app manifest that Meadowboard fetches
