@@ -1,0 +1,21 @@
+{
+    "panel.issue": "Ärende {issue}",
+    "panel.pull_requests": "Pull-förfrågningar",
+    "panel.pull_request_open": "#{number} {title} (öppen)",
+    "panel.pull_request_merged": "#{number} {title} (sammanslagen)",
+    "panel.pull_request_closed": "#{number} {title} (stängd)",
+    "panel.branches": "Grenar",
+    "panel.commits": "Incheckningar",
+    "panel.commit": "{sha} {title}",
+    "proposal.merged_rationale": "Pull-förfrågan [{title}]({url}) slogs samman och anger att den stänger den här posten.",
+    "app.name": "GitHub",
+    "app.description": "Håller poster synkroniserade med ärenden på GitHub i båda riktningarna och länkar pull-förfrågningar, grenar och incheckningar till de poster som de hänvisar till. Ändringar på GitHub återkommer som förslag för granskning.",
+    "fields.issue": "GitHub-ärende",
+    "fields.issue_url": "Länk till GitHub-ärende",
+    "comment.to_github": "**{author}** kommenterade i Meadowboard:\n\n{body}",
+    "comment.to_github_unknown": "Kommentar från Meadowboard:\n\n{body}",
+    "comment.from_github": "**@{author}** [kommenterade på GitHub]({url}):\n\n{body}",
+    "proposal.rationale": "Ändrad på GitHub i [{issue}]({url}).",
+    "panel.title": "GitHub",
+    "panel.empty": "Inget på GitHub hänvisar ännu till den här posten. Ange postens referens, till exempel MDW-12, i ett grennamn, ett incheckningsmeddelande eller en pull-förfrågans titel."
+}
